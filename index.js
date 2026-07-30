@@ -7,35 +7,36 @@ async function startBot() {
   const sock = makeWASocket({
     auth: state,
     logger: P({ level: "silent" }),
-    browser: ["Chrome", "Linux", "1.0.0"]
+    browser: ["Chrome", "Linux", "1.0.0"],
+    printQRInTerminal: false
   });
 
   sock.ev.on("creds.update", saveCreds);
 
-  let pairingRequested = false;
-
-  sock.ev.on("connection.update", async (update) => {
-    const { connection } = update;
-
+  sock.ev.on("connection.update", async ({ connection }) => {
     console.log("Connection:", connection);
 
-    if (connection === "connecting" && !state.creds.registered && !pairingRequested) {
-      pairingRequested = true;
-
-      setTimeout(async () => {
-        try {
-          const code = await sock.requestPairingCode("254102280284");
-          console.log("PAIRING CODE:", code);
-        } catch (e) {
-          console.log("PAIRING ERROR:", e.message);
-        }
-      }, 120000);
+    if (connection === "connecting" && !state.creds.registered) {
+      try {
+        const code = await sock.requestPairingCode("254102280284");
+        console.log("PAIRING CODE:", code);
+        console.log("Enter this code in WhatsApp Linked Devices.");
+      } catch (err) {
+        console.log("PAIRING ERROR:", err.message);
+      }
     }
 
     if (connection === "open") {
       console.log("CONNECTED ✅");
     }
+
+    if (connection === "close") {
+      console.log("Connection closed");
+    }
   });
+
+  // Keep the process alive
+  setInterval(() => {}, 1000);
 }
 
 startBot();
